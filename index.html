@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Class Captions</title>
+<style>
+  :root {
+    --bg: #ffffff; --panel: #f2f2f2; --line: #000000;
+    --text: #000000; --muted: #333333; --old: #555555; --accent: #1a56db;
+    --c1: #0b3d91; --c2: #9b1c1c; --c3: #1b5e20; --fs: 44px;
+  }
+  [data-theme="dark"] {
+    --bg: #000000; --panel: #1c1c1c; --line: #ffffff;
+    --text: #ffffff; --muted: #dddddd; --old: #bbbbbb; --accent: #4f8cff;
+    --c1: #8ec5ff; --c2: #ff9d9d; --c3: #9be29b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Noto Sans Hebrew", sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { background: var(--panel); border-bottom: 2px solid var(--line); padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button, input, select { font: inherit; font-size: 16px; padding: 8px 12px; border-radius: 8px;
+    border: 1px solid #888; background: var(--bg); color: var(--text); }
+  button { cursor: pointer; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; min-width: 130px; }
+  button.primary.on { background: #c81e1e; border-color: #c81e1e; }
+  label { font-size: 15px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  #typed { flex: 1 1 220px; max-width: 420px; }
+  #info { margin-left: auto; text-align: right; font-size: 15px; color: var(--muted); }
+  #mode { display: block; font-size: 13px; opacity: .85; }
+  #source { padding: 10px 20px; font-size: calc(var(--fs) * 0.6); min-height: 2.6em; border-bottom: 1px solid var(--line); }
+  #source .label { color: var(--muted); font-size: 0.7em; margin-right: 0.5em; font-weight: 700; }
+  #source .interim { color: var(--old); }
+  main { flex: 1; display: grid; gap: 2px; min-height: 0; background: var(--line); }
+  section { background: var(--bg); display: flex; flex-direction: column; min-height: 0; }
+  h2 { margin: 0; padding: 10px 20px; font-size: 28px; border-bottom: 1px solid #888; }
+  section:nth-child(1) h2 { color: var(--c1); }
+  section:nth-child(2) h2 { color: var(--c2); }
+  section:nth-child(3) h2 { color: var(--c3); }
+  .lines { flex: 1; overflow-y: auto; padding: 8px 20px 24px; font-size: var(--fs); line-height: 1.35; }
+  .lines p { margin: 0 0 0.6em; color: var(--old); }
+  .lines p:last-child, .lines p:nth-last-child(2) { color: var(--text); font-weight: 600; }
+  .lines p.failed { font-style: italic; }
+  .empty { background: var(--bg); padding: 40px; font-size: 28px; color: var(--muted); }
+  #showCtl { display: none; position: fixed; top: 6px; right: 6px; z-index: 5; opacity: .55; }
+  #showCtl:hover, #showCtl:focus { opacity: 1; }
+  body.nochrome header { display: none; }
+  body.nochrome #showCtl { display: block; }
+  dialog { max-width: 720px; width: 92vw; border: 3px solid var(--line); border-radius: 14px; padding: 24px 28px;
+    background: var(--bg); color: var(--text); font-size: 20px; line-height: 1.5; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h3 { margin: 0 0 8px; font-size: 28px; }
+  dialog ol { padding-left: 1.3em; } dialog li { margin-bottom: .5em; }
+  dialog .small { font-size: 16px; color: var(--muted); }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <button id="start" class="primary">▶ Start</button>
+    <button id="smaller" title="Smaller text" aria-label="Smaller text">A−</button>
+    <button id="bigger" title="Bigger text" aria-label="Bigger text">A+</button>
+    <button id="theme" title="Switch light / dark">Light / Dark</button>
+    <button id="clear">Clear</button>
+    <button id="full">Full screen</button>
+    <button id="save">Save transcript</button>
+    <button id="helpBtn" aria-label="Help">? Help</button>
+    <span id="info"><span id="status">Press Start, then speak.</span><span id="mode"></span></span>
+  </div>
+  <div class="row">
+    <label>I speak: <select id="speaker"></select></label>
+    <label>Show: <select id="col0"></select></label>
+    <label>and: <select id="col1"></select></label>
+    <label>and: <select id="col2"></select></label>
+    <input id="typed" placeholder="Type a word or sentence + Enter (shows in all languages)">
+    <button id="hideCtl" title="Hide the buttons (press H to bring them back)">Hide controls</button>
+  </div>
+</header>
+<button id="showCtl">Show controls</button>
+<div id="source"><span class="label" id="srcLabel">EN</span><span id="srcFinal"></span> <span id="srcInterim" class="interim"></span></div>
+<main id="cols"></main>
+
+<dialog id="help">
+  <h3>How to use Live Class Captions</h3>
+  <ol>
+    <li>Use <strong>Google Chrome</strong> on a computer. Plug in or pair the microphone and make it the computer's default microphone.</li>
+    <li>Choose the language you speak, then up to three languages to show.</li>
+    <li>Press <strong>Start</strong> and click <strong>Allow</strong> when Chrome asks for the microphone.</li>
+    <li>Speak in short sentences and pause a moment between them. Each finished sentence is translated.</li>
+    <li>Press <strong>Full screen</strong> for the classroom screen, and <strong>A+</strong> to make the text bigger.</li>
+    <li>Use the typing box for key words (for example "watercolor wash"). They appear in every language at once.</li>
+    <li>At the end, press <strong>Save transcript</strong> for a text file you can use as a handout.</li>
+  </ol>
+  <p class="small">Needs an internet connection. Press <strong>H</strong> to hide or show the buttons. The first time a language is used, Chrome may download a small language pack in the background. Until it is ready, translation goes through an online service, shown under the status message. Translation can make mistakes, so check important instructions with a speaker of the language.</p>
+  <button id="helpClose" class="primary">Got it</button>
+</dialog>
+
+<script>
+(() => {
+  const LANGS = [
+    { id: 'en', name: 'English',    native: 'English',    sr: 'en-US' },
+    { id: 'ru', name: 'Russian',    native: 'Русский',    sr: 'ru-RU' },
+    { id: 'zh', name: 'Chinese',    native: '中文',        sr: 'cmn-Hans-CN', cloud: 'zh-CN' },
+    { id: 'es', name: 'Spanish',    native: 'Español',    sr: 'es-US' },
+    { id: 'he', name: 'Hebrew',     native: 'עברית',      sr: 'he-IL', rtl: true },
+    { id: 'uk', name: 'Ukrainian',  native: 'Українська', sr: 'uk-UA' },
+    { id: 'pl', name: 'Polish',     native: 'Polski',     sr: 'pl-PL' },
+    { id: 'fr', name: 'French',     native: 'Français',   sr: 'fr-FR' },
+    { id: 'de', name: 'German',     native: 'Deutsch',    sr: 'de-DE' },
+    { id: 'it', name: 'Italian',    native: 'Italiano',   sr: 'it-IT' },
+    { id: 'pt', name: 'Portuguese', native: 'Português',  sr: 'pt-BR' },
+    { id: 'ar', name: 'Arabic',     native: 'العربية',    sr: 'ar-SA', rtl: true },
+  ];
+  const byId = Object.fromEntries(LANGS.map((l) => [l.id, l]));
+  const DEFAULTS = { speaker: 'en', cols: ['ru', 'zh', ''], fs: 44, theme: 'light', seenHelp: false };
+  const MAX_LINES = 40;
+
+  const $ = (id) => document.getElementById(id);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const HAS_LOCAL = 'Translator' in self;
+  const startBtn = $('start'), statusEl = $('status'), modeEl = $('mode');
+  const srcFinal = $('srcFinal'), srcInterim = $('srcInterim');
+
+  // ---------- settings (remembered between visits) ----------
+  function load() {
+    try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('lcc-settings') || '{}')); }
+    catch (_) { return Object.assign({}, DEFAULTS); }
+  }
+  function save() { try { localStorage.setItem('lcc-settings', JSON.stringify(S)); } catch (_) {} }
+  const S = load();
+  if (!Array.isArray(S.cols) || S.cols.length !== 3) S.cols = DEFAULTS.cols.slice();
+
+  const setStatus = (t) => { statusEl.textContent = t; };
+  const setMode = (m) => { modeEl.textContent = m === 'local' ? 'Translating on this computer' : m === 'online' ? 'Translating online' : ''; };
+
+  // ---------- selects ----------
+  function fillSelect(sel, withNone) {
+    sel.innerHTML = '';
+    if (withNone) { const o = document.createElement('option'); o.value = ''; o.textContent = '— none —'; sel.appendChild(o); }
+    LANGS.forEach((l) => {
+      const o = document.createElement('option');
+      o.value = l.id; o.textContent = l.native === l.name ? l.name : l.native + ' (' + l.name + ')';
+      sel.appendChild(o);
+    });
+  }
+  const speakerSel = $('speaker'), colSels = [$('col0'), $('col1'), $('col2')];
+  fillSelect(speakerSel, false);
+  colSels.forEach((s, i) => { fillSelect(s, i > 0); });
+  speakerSel.value = S.speaker;
+  colSels.forEach((s, i) => { s.value = S.cols[i]; });
+
+  // ---------- columns ----------
+  let active = []; // [{code, box}]
+  function renderColumns() {
+    const main = $('cols');
+    main.innerHTML = '';
+    const codes = S.cols.filter((c, i) => c && S.cols.indexOf(c) === i);
+    active = [];
+    if (!codes.length) {
+      main.style.gridTemplateColumns = '1fr';
+      main.innerHTML = '<div class="empty">Choose at least one language to show.</div>';
+      return;
+    }
+    main.style.gridTemplateColumns = 'repeat(' + codes.length + ', 1fr)';
+    codes.forEach((code) => {
+      const sec = document.createElement('section');
+      const h = document.createElement('h2'); h.textContent = byId[code].native;
+      const box = document.createElement('div'); box.className = 'lines';
+      if (byId[code].rtl) box.dir = 'rtl';
+      sec.append(h, box); main.appendChild(sec);
+      active.push({ code, box });
+    });
+  }
+  function updateSourceLabel() { $('srcLabel').textContent = S.speaker.toUpperCase(); }
+
+  // ---------- translation ----------
+  const translators = {}, ready = {}, failed = {};
+  function getTranslator(src, tgt) {
+    const key = src + '>' + tgt;
+    if (src === tgt || !HAS_LOCAL || failed[key]) return Promise.reject(new Error('no local translator'));
+    if (!translators[key]) {
+      translators[key] = Translator.create({
+        sourceLanguage: src, targetLanguage: tgt,
+        monitor(m) {
+          m.addEventListener('downloadprogress', (e) => {
+            if (e.loaded < 1) setStatus((running ? 'Listening · ' : '') + 'Downloading ' + byId[tgt].name + ' pack… ' + Math.round(e.loaded * 100) + '%');
+          });
+        },
+      }).then((tr) => { ready[key] = tr; return tr; })
+        .catch((err) => { failed[key] = true; delete translators[key]; throw err; });
+    }
+    return translators[key];
+  }
+  function prepareInBackground() {
+    active.forEach((c) => getTranslator(S.speaker, c.code).catch(() => {}));
+  }
+  async function cloudTranslate(text, src, tgt) {
+    const sl = byId[src].cloud || src, tl = byId[tgt].cloud || tgt;
+    const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + sl + '&tl=' + tl + '&dt=t&q=' + encodeURIComponent(text);
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    return j[0].map((s) => s[0]).join('');
+  }
+  async function translate(text, src, tgt) {
+    if (src === tgt) return { text, mode: '' };
+    const key = src + '>' + tgt;
+    if (ready[key]) {
+      try { return { text: await ready[key].translate(text), mode: 'local' }; } catch (_) { /* fall through */ }
+    }
+    return { text: await cloudTranslate(text, src, tgt), mode: 'online' };
+  }
+
+  // ---------- transcript ----------
+  const log = [];
+  function addLine(raw) {
+    let text = (raw || '').trim();
+    if (!text) return;
+    text = text.charAt(0).toUpperCase() + text.slice(1);
+    srcFinal.textContent = text;
+    const src = S.speaker;
+    const entry = { t: new Date(), src: text, srcLang: src, tr: {} };
+    log.push(entry);
+    active.forEach(({ code, box }) => {
+      const p = document.createElement('p');
+      p.textContent = '…';
+      box.appendChild(p);
+      while (box.children.length > MAX_LINES) box.removeChild(box.firstChild);
+      box.scrollTop = box.scrollHeight;
+      translate(text, src, code)
+        .then((r) => { p.textContent = r.text; entry.tr[code] = r.text; if (r.mode) setMode(r.mode); box.scrollTop = box.scrollHeight; })
+        .catch(() => { p.textContent = '(' + text + ')'; p.classList.add('failed'); setStatus('Could not translate. Check the internet connection.'); });
+    });
+  }
+  function saveTranscript() {
+    if (!log.length) { setStatus('Nothing to save yet.'); return; }
+    const pad = (n) => String(n).padStart(2, '0');
+    const out = log.map((e) => {
+      const time = pad(e.t.getHours()) + ':' + pad(e.t.getMinutes()) + ':' + pad(e.t.getSeconds());
+      let s = '[' + time + '] ' + byId[e.srcLang].name + ': ' + e.src + '\n';
+      Object.keys(e.tr).forEach((c) => { s += '    ' + byId[c].name + ': ' + e.tr[c] + '\n'; });
+      return s;
+    }).join('\n');
+    const d = log[0].t;
+    const name = 'transcript-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.txt';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + out], { type: 'text/plain;charset=utf-8' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setStatus('Transcript saved as ' + name);
+  }
+
+  // ---------- speech recognition ----------
+  let recog = null, running = false, wake = null;
+  async function keepAwake(on) {
+    try {
+      if (on && 'wakeLock' in navigator && !wake) wake = await navigator.wakeLock.request('screen');
+      else if (!on && wake) { await wake.release(); wake = null; }
+    } catch (_) { wake = null; }
+  }
+  document.addEventListener('visibilitychange', () => { if (running && document.visibilityState === 'visible') { wake = null; keepAwake(true); } });
+
+  const updateBtn = () => { startBtn.textContent = running ? '■ Stop' : '▶ Start'; startBtn.classList.toggle('on', running); };
+
+  function startRecognition() {
+    recog = new SR();
+    recog.lang = byId[S.speaker].sr;
+    recog.continuous = true;
+    recog.interimResults = true;
+    recog.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) addLine(r[0].transcript); else interim += r[0].transcript;
+      }
+      srcInterim.textContent = interim;
+    };
+    recog.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        running = false; updateBtn(); keepAwake(false);
+        setStatus('Microphone blocked. Click the lock icon next to the address, allow the microphone, then press Start.');
+      } else if (e.error === 'network') {
+        setStatus('No internet. Speech recognition needs a connection.');
+      } else if (e.error === 'language-not-supported') {
+        running = false; updateBtn(); keepAwake(false);
+        setStatus('Chrome cannot listen in ' + byId[S.speaker].name + '. Choose another speaking language.');
+      } else if (e.error === 'audio-capture') {
+        setStatus('No microphone found. Check the microphone is connected and chosen in Windows sound settings.');
+      } else if (e.error !== 'no-speech' && e.error !== 'aborted') {
+        setStatus('Speech error: ' + e.error);
+      }
+    };
+    recog.onend = () => {
+      srcInterim.textContent = '';
+      if (running) {
+        try { recog.lang = byId[S.speaker].sr; recog.start(); }
+        catch (_) { setTimeout(() => { if (running) startRecognition(); }, 400); }
+      }
+    };
+    recog.start();
+  }
+
+  // ---------- events ----------
+  function onLanguageChange() {
+    S.speaker = speakerSel.value;
+    S.cols = colSels.map((s) => s.value);
+    save(); updateSourceLabel(); renderColumns();
+    if (running) { prepareInBackground(); if (recog) { recog.lang = byId[S.speaker].sr; try { recog.stop(); } catch (_) {} } }
+  }
+  [speakerSel, ...colSels].forEach((s) => s.addEventListener('change', onLanguageChange));
+
+  startBtn.addEventListener('click', () => {
+    if (running) {
+      running = false; updateBtn(); keepAwake(false);
+      if (recog) recog.stop();
+      setStatus('Stopped.'); setMode('');
+      return;
+    }
+    if (!active.length) { setStatus('Choose at least one language to show.'); return; }
+    running = true; updateBtn(); keepAwake(true);
+    setStatus('Listening…');
+    startRecognition();
+    prepareInBackground();
+  });
+
+  $('typed').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const val = e.target.value; e.target.value = '';
+    prepareInBackground(); addLine(val);
+  });
+
+  const applyFont = () => document.documentElement.style.setProperty('--fs', S.fs + 'px');
+  $('bigger').onclick = () => { S.fs = Math.min(110, S.fs + 4); applyFont(); save(); };
+  $('smaller').onclick = () => { S.fs = Math.max(18, S.fs - 4); applyFont(); save(); };
+  const applyTheme = () => document.documentElement.setAttribute('data-theme', S.theme);
+  $('theme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); };
+  $('clear').onclick = () => { active.forEach((c) => { c.box.innerHTML = ''; }); srcFinal.textContent = ''; srcInterim.textContent = ''; };
+  $('full').onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(() => {});
+  };
+  $('save').onclick = saveTranscript;
+
+  const toggleControls = (hide) => document.body.classList.toggle('nochrome', hide);
+  $('hideCtl').onclick = () => toggleControls(true);
+  $('showCtl').onclick = () => toggleControls(false);
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    if ((e.key === 'h' || e.key === 'H') && tag !== 'input' && tag !== 'select') toggleControls(!document.body.classList.contains('nochrome'));
+  });
+
+  const help = $('help');
+  const openHelp = () => { if (!help.open) help.showModal(); };
+  $('helpBtn').onclick = openHelp;
+  $('helpClose').onclick = () => { help.close(); S.seenHelp = true; save(); };
+
+  // ---------- init ----------
+  applyFont(); applyTheme(); updateSourceLabel(); renderColumns(); updateBtn();
+  if (!SR) {
+    $('cols').innerHTML = '<div class="empty"><strong>This page needs Google Chrome on a computer.</strong><br>It uses Chrome\'s built-in speech recognition. Safari, iPad and iPhone do not support it.</div>';
+    setStatus('Open in Chrome on a computer.');
+    startBtn.disabled = true;
+  }
+  if (!S.seenHelp) openHelp();
+})();
+</script>
+</body>
+</html>
