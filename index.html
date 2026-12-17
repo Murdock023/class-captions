@@ -45,7 +45,7 @@
   .lines p { margin: 0 0 0.6em; color: var(--old); }
   .lines p:last-child, .lines p:nth-last-child(2) { color: var(--text); font-weight: 600; }
   .lines p.failed { font-style: italic; }
-  .empty { background: var(--bg); padding: 40px; font-size: 28px; color: var(--muted); }
+  .empty { grid-column: 1 / -1; background: var(--bg); padding: 40px; font-size: 28px; color: var(--muted); }
   #showCtl { display: none; position: fixed; top: 6px; right: 6px; z-index: 5; opacity: .55; }
   #showCtl:hover, #showCtl:focus { opacity: 1; }
   body.nochrome header { display: none; }
