@@ -89,7 +89,7 @@
 <dialog id="help">
   <h3>How to use Live Class Captions</h3>
   <ol>
-    <li>Open this page in <strong>Google Chrome</strong> (recommended) on a computer. Recent Firefox and Safari can also work. Plug in or pair the microphone and make it the computer's default microphone.</li>
+    <li>Open this page in <strong>Google Chrome</strong> on a computer. Firefox and Safari can listen, but their translation relies on an online service that sometimes fails. Plug in or pair the microphone and make it the computer's default microphone.</li>
     <li>Choose the language you speak, then up to three languages to show.</li>
     <li>Press <strong>Start</strong> and click <strong>Allow</strong> when Chrome asks for the microphone.</li>
     <li>Speak in short sentences and pause a moment between them. Each finished sentence is translated.</li>
@@ -236,7 +236,7 @@
       box.scrollTop = box.scrollHeight;
       translate(text, src, code)
         .then((r) => { p.textContent = r.text; entry.tr[code] = r.text; if (r.mode) setMode(r.mode); box.scrollTop = box.scrollHeight; })
-        .catch(() => { p.textContent = '(' + text + ')'; p.classList.add('failed'); setStatus('Could not translate. Check the internet connection.'); });
+        .catch(() => { p.textContent = '(' + text + ')'; p.classList.add('failed'); setStatus('Translation failed: the online translator did not answer. Chrome translates on the computer and is more reliable.'); });
     });
   }
   function saveTranscript() {
@@ -392,8 +392,8 @@
   // ---------- init ----------
   applyFont(); applyTheme(); updateSourceLabel(); renderColumns(); updateBtn();
   if (!SR) {
-    $('cols').innerHTML = '<div class="empty"><strong>This browser cannot do speech recognition.</strong><br>Please open this page in a recent version of Google Chrome, Firefox or Safari.</div>';
-    setStatus('Open in Chrome, Firefox or Safari.');
+    $('cols').innerHTML = '<div class="empty"><strong>This browser cannot do speech recognition.</strong><br>Please open this page in Google Chrome.</div>';
+    setStatus('Open in Google Chrome.');
     startBtn.disabled = true;
   }
   if (!S.seenHelp) openHelp();
